@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>GenixFit - AI 분석 결과</title>
+        <link href="css/bootstrap.min.css" rel="stylesheet">
+        <link href="css/templatemo-medic-care.css" rel="stylesheet">
+        <script src="https://code.jquery.com/jquery-latest.min.js"></script>
+
+        <style>
+            .result-container { background: white; border-radius: 15px; padding: 40px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+            .loading-box { text-align: center; padding: 50px 0; }
+            
+            /* Styles for Gemini Generated HTML */
+            .ai-content h3 { color: #d9534f; margin-top: 0; font-weight: 700; }
+            .ai-content p { font-size: 1.1rem; line-height: 1.6; color: #555; }
+            .ai-content ul { background: #f8f9fa; padding: 20px 40px; border-radius: 10px; }
+            .ai-content li { margin-bottom: 10px; font-weight: 600; color: #2c3e50; }
+        </style>
+    </head>
+    
+    <body class="bg-light" style="padding-top: 100px;">
+    
+        <nav class="navbar navbar-expand-lg bg-light fixed-top shadow-lg">
+            <div class="container">
+                <a class="navbar-brand" href="index.html">GenixFit</a>
+            </div>
+        </nav>
+
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-8 col-12 mx-auto">
+                    
+                    <div class="result-container">
+                        <h2 class="text-center mb-4">AI 맞춤 영양 분석 리포트</h2>
+                        <hr>
+
+                        <div id="loading" class="loading-box">
+                            <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
+                            <h4 class="mt-4">데이터 분석 중...</h4>
+                            <p class="text-muted">GenixFit AI가 고객님의 건강검진 데이터를 분석하고 있습니다.<br>잠시만 기다려주세요 (약 15초 소요)</p>
+                        </div>
+
+                        <div id="result-content" class="ai-content" style="display:none;">
+                            </div>
+
+                        <div id="error-box" class="alert alert-danger text-center mt-3" style="display:none;"></div>
+                        
+                        <div class="text-center mt-5">
+                            <a href="index.html" class="btn btn-outline-secondary">처음으로</a>
+                            <a id="btn-buy" href="#" class="btn btn-primary ms-2">추천 영양제 구매하기 (15% 할인)</a>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <script>
+            // --- CONFIGURATION ---
+            const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyzxY2AW7lfEBMzPmZtT6Ns-TSm6AJg1WlUa4JX50QHQGkwSe4YD-wwv40319Kgp8in0w/exec";
+
+            $(document).ready(function() {
+                // 1. Get ID from URL Parameter (Most robust method)
+                const urlParams = new URLSearchParams(window.location.search);
+                const userId = urlParams.get('id');
+
+                console.log("Analyzing for User ID:", userId);
+
+                if (!userId) {
+                    $("#loading").hide();
+                    $("#error-box").html("오류: 사용자 ID가 없습니다.<br><a href='health.html'>건강 데이터 연동 페이지</a>에서 다시 시작해주세요.").show();
+                    return;
+                }
+
+                // 2. Call Apps Script Proxy
+                $.ajax({
+                    url: SCRIPT_URL + '?action=analyze&id=' + userId,
+                    dataType: 'jsonp',
+                    success: function(res) {
+                        if (res.success) {
+                            $("#loading").fadeOut(300, function() {
+                                $("#result-content").html(res.html).fadeIn();
+                            });
+                            $("#btn-buy").attr("href", "products.html?id=" + userId);
+                        } else {
+                            $("#loading").hide();
+                            $("#error-box").html("분석 실패.<br>서버 메시지: " + res.message).show();
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        $("#loading").hide();
+                        $("#error-box").text("서버 연결 실패. 잠시 후 다시 시도하세요.").show();
+                        console.error("AJAX Error:", status, error);
+                    }
+                });
+            });
+        </script>
+    </body>
+</html>
